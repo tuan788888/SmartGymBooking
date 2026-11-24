@@ -50,6 +50,14 @@ public class RegisterViewModel
 
     [RegularExpression("^(MALE|FEMALE|OTHER)$", ErrorMessage = "Giới tính không hợp lệ.")]
     public string? Gender { get; set; }
+
+    [Required(ErrorMessage = "Vui lòng nhập chiều cao.")]
+    [Range(50, 250, ErrorMessage = "Chiều cao phải từ 50 đến 250 cm.")]
+    public decimal? Height { get; set; }
+
+    [Required(ErrorMessage = "Vui lòng nhập cân nặng.")]
+    [Range(20, 300, ErrorMessage = "Cân nặng phải từ 20 đến 300 kg.")]
+    public decimal? Weight { get; set; }
 }
 
 public sealed class PastDateAttribute : ValidationAttribute

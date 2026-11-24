@@ -192,6 +192,8 @@ namespace SmartGymBooking.Controllers
                 Phone = phone,
                 DateOfBirth = model.DateOfBirth,
                 Gender = model.Gender,
+                Height = model.Height,
+                Weight = model.Weight,
                 CreatedAt = now
             });
 
@@ -219,7 +221,12 @@ namespace SmartGymBooking.Controllers
             var customer = await GetProfileCustomerAsync();
             if (customer == null) return NotFound();
 
-            return View(new CustomerProfileViewModel { FullName = customer.FullName });
+            return View(new CustomerProfileViewModel
+            {
+                FullName = customer.FullName,
+                Height = customer.Height,
+                Weight = customer.Weight
+            });
         }
 
         [Authorize(Roles = "CUSTOMER")]
@@ -233,10 +240,12 @@ namespace SmartGymBooking.Controllers
             if (customer == null) return NotFound();
 
             customer.FullName = model.FullName.Trim();
+            customer.Height = model.Height;
+            customer.Weight = model.Weight;
             customer.UpdatedAt = GymTime.Now;
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = "Đã lưu tên của bạn.";
+            TempData["SuccessMessage"] = "Đã lưu thông tin hồ sơ.";
             return RedirectToAction(nameof(Profile));
         }
 

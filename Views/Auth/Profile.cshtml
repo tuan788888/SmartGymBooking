@@ -16,7 +16,27 @@
                    aria-describedby="nameHelp" />
             <span asp-validation-for="FullName" class="text-danger"></span>
             <p id="nameHelp" class="form-text">Tên này giúp nhân viên nhận ra bạn khi xem lịch đặt và check-in.</p>
-            <button type="submit" class="btn btn-smart-success mt-2">Lưu tên</button>
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Height" class="form-label">Chiều cao (cm)</label>
+                    <input asp-for="Height" class="form-control" type="number" step="0.01" min="50" max="250" />
+                    <span asp-validation-for="Height" class="text-danger"></span>
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Weight" class="form-label">Cân nặng (kg)</label>
+                    <input asp-for="Weight" class="form-control" type="number" step="0.01" min="20" max="300" />
+                    <span asp-validation-for="Weight" class="text-danger"></span>
+                </div>
+            </div>
+            @if (Model.Bmi is decimal bmi)
+            {
+                <p>Chỉ số BMI: <strong>@bmi.ToString("0.0")</strong></p>
+            }
+            else
+            {
+                <p class="form-text">Nhập chiều cao và cân nặng để tính BMI.</p>
+            }
+            <button type="submit" class="btn btn-smart-success mt-2">Lưu hồ sơ</button>
         </form>
     </div>
 </div>

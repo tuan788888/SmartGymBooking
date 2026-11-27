@@ -37,3 +37,32 @@ Chatbot hỗ trợ giải đáp câu hỏi về tập luyện. Ứng dụng có 
 | Ứng dụng | ASP.NET Core MVC trên .NET 10 xử lý yêu cầu, xác thực và phân quyền. |
 | Dữ liệu | Entity Framework Core và SQL Server lưu tài khoản, gói tập, giao dịch, lịch đặt và giáo án. |
 | Đề xuất giáo án | Python huấn luyện mô hình và ONNX Runtime chạy dự đoán trong ứng dụng. |
+
+## Cài và chạy bản demo
+
+Cần .NET 10 SDK, SQL Server 2025 (17.x) và SQL Server Management Studio (SSMS). File backup được tạo trên SQL Server 2025 và cần SQL Server cùng phiên bản chính hoặc mới hơn để phục hồi. [Hướng dẫn tương thích backup của Microsoft](https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/create-a-full-database-backup-sql-server?view=sql-server-ver17).
+
+1. Trong SSMS, kết nối tới SQL Server. Nhấp phải **Databases → Restore Database**.
+2. Ở **Source**, chọn **Device**, rồi thêm file `database/SmartGymBookingDemo.bak`. Nếu SQL Server chạy trên máy khác, đặt bản sao của file ở thư mục mà dịch vụ SQL Server trên máy đó đọc được.
+3. Ở **Destination**, nhập `SmartGymBookingDemo`. Trong tab **Files**, kiểm tra file dữ liệu và file log sẽ được tạo ở đường dẫn riêng cho database demo. Bấm **OK** để phục hồi.
+4. Mở PowerShell tại thư mục có `SmartGymBooking.csproj`. Thay `(local)\SQLEXPRESS` nếu tên instance trên máy khác, rồi chạy:
+
+   ```powershell
+   $env:ConnectionStrings__DefaultConnection = 'Server=(local)\SQLEXPRESS;Database=SmartGymBookingDemo;Integrated Security=true;TrustServerCertificate=true'
+   $env:AI__Provider = 'DEMO'
+   dotnet run --project SmartGymBooking.csproj
+   ```
+
+5. Mở địa chỉ mà `dotnet run` in ra và đăng nhập bằng một tài khoản mẫu bên dưới.
+
+| Vai trò | Email | Mật khẩu demo |
+| --- | --- | --- |
+| Quản trị viên | `admin@example.test` | `DemoAdmin@2026` |
+| Nhân viên | `staff@example.test` | `DemoStaff@2026` |
+| Hội viên | `member@example.test` | `DemoMember@2026` |
+
+Bản backup gồm tài khoản giả, gói tập, dịch vụ, huấn luyện viên và thư viện bài tập mẫu. Hội viên bắt đầu với lịch sử thanh toán trống để có thể thử trọn luồng mua gói, nhân viên xác nhận giao dịch mẫu, đặt lịch và tạo giáo án. Khi thử quy trình thanh toán, chỉ mô phỏng việc xác nhận trên database demo.
+
+Khi đóng ZIP, thêm trực tiếp `database/SmartGymBookingDemo.bak` vì Git bỏ qua file `.bak`. Dùng file này để cài database cho bản nộp. Các script SQL đánh số trong thư mục là bản cũ, trong đó `02_CreateTables.sql` và `05_SeedData.sql` còn thiếu nội dung.
+
+Để dùng AI Virtual PT qua OpenAI, đặt `AI__Provider` thành `OPENAI` và cấu hình biến môi trường `OPENAI_API_KEY` trên máy chạy ứng dụng. Random Forest chạy từ mô hình ONNX đi kèm.

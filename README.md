@@ -21,7 +21,8 @@ SmartGymBooking tập trung các nghiệp vụ này vào một hệ thống web 
 1. **Mua gói tập.** Khách hàng chọn gói thường hoặc gói có PT. Hệ thống tạo giao dịch và hiển thị mã QR để chuyển khoản.
 2. **Kích hoạt gói.** Nhân viên đối chiếu giao dịch và xác nhận thanh toán. Hệ thống ghi nhận giao dịch đã thanh toán và kích hoạt gói cho khách hàng.
 3. **Đặt lịch và check-in.** Khách hàng có gói hợp lệ chọn dịch vụ và ngày tập. Hệ thống kiểm tra lịch trùng và xác định khung check-in theo giờ mở cửa (06:00–22:00, giờ Việt Nam) và thời hạn gói. Admin hoặc nhân viên ghi nhận check-in tại quầy theo lịch đặt hoặc cho khách đủ điều kiện đến trực tiếp. Lịch hết khung check-in được hệ thống tự động hủy nếu khách chưa đến.
-4. **Phân PT.** Nhân viên chọn giờ PT trong khung của lịch đã đặt. Hệ thống kiểm tra quyền lợi gói tập và lịch trùng của khách và PT.
+4. **Check-out.** Admin hoặc nhân viên có thể check-out sau khi khách đã check-in theo lịch hoặc tại quầy. Lượt còn mở tự hoàn thành lúc 22:00 (giờ Việt Nam). Nếu có lịch đặt đi kèm, lịch cũng chuyển sang Hoàn thành.
+5. **Phân PT.** Nhân viên chọn giờ PT trong khung của lịch đã đặt. Hệ thống kiểm tra quyền lợi gói tập và lịch trùng của khách và PT.
 
 ## Hỗ trợ tập luyện
 
@@ -45,7 +46,8 @@ Cần .NET 10 SDK, SQL Server 2025 (17.x) và SQL Server Management Studio (SSMS
 1. Trong SSMS, kết nối tới SQL Server. Nhấp phải **Databases → Restore Database**.
 2. Ở **Source**, chọn **Device**, rồi thêm file `database/SmartGymBookingDemo.bak`. Nếu SQL Server chạy trên máy khác, đặt bản sao của file ở thư mục mà dịch vụ SQL Server trên máy đó đọc được.
 3. Ở **Destination**, nhập `SmartGymBookingDemo`. Trong tab **Files**, kiểm tra file dữ liệu và file log sẽ được tạo ở đường dẫn riêng cho database demo. Bấm **OK** để phục hồi.
-4. Mở PowerShell tại thư mục có `SmartGymBooking.csproj`. Thay `(local)\SQLEXPRESS` nếu tên instance trên máy khác, rồi chạy:
+4. Trong SSMS, chọn đúng database vừa phục hồi và chạy `database/09_CheckOut.sql` để nâng cấp dữ liệu check-in cũ. Với database đã dùng từ trước, chạy script này một lần trên database đó trước khi khởi động bản app mới.
+5. Mở PowerShell tại thư mục có `SmartGymBooking.csproj`. Thay `(local)\SQLEXPRESS` nếu tên instance trên máy khác, rồi chạy:
 
    ```powershell
    $env:ConnectionStrings__DefaultConnection = 'Server=(local)\SQLEXPRESS;Database=SmartGymBookingDemo;Integrated Security=true;TrustServerCertificate=true'
@@ -53,7 +55,7 @@ Cần .NET 10 SDK, SQL Server 2025 (17.x) và SQL Server Management Studio (SSMS
    dotnet run --project SmartGymBooking.csproj
    ```
 
-5. Mở địa chỉ mà `dotnet run` in ra và đăng nhập bằng một tài khoản mẫu bên dưới.
+6. Mở địa chỉ mà `dotnet run` in ra và đăng nhập bằng một tài khoản mẫu bên dưới.
 
 | Vai trò | Email | Mật khẩu demo |
 | --- | --- | --- |

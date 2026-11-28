@@ -138,7 +138,11 @@
 
                         <td>
 
-                            @if (booking.CheckIn != null)
+                            @if (booking.CheckIn?.CheckOutTime is DateTime checkOutTime)
+                            {
+                                <span class="badge bg-secondary">Đã check-out @checkOutTime.ToString("HH:mm")</span>
+                            }
+                            else if (booking.CheckIn != null)
                             {
                                 <span class="badge bg-success">Đã check-in @booking.CheckIn.CheckInTime.ToString("HH:mm")</span>
                             }

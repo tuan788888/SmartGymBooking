@@ -149,7 +149,7 @@ internal sealed partial class SampleDataSeeder(ApplicationDbContext db)
             db.CheckIns.Add(new CheckIn
             {
                 CustomerId = customers[i].CustomerId, Booking = completed,
-                CheckInTime = start.AddMinutes(5), CreatedAt = start.AddMinutes(5)
+                CheckInTime = start.AddMinutes(5), CheckOutTime = completed.UpdatedAt, CreatedAt = start.AddMinutes(5)
             });
             if (i < 5)
             {

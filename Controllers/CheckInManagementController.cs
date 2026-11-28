@@ -27,16 +27,30 @@ namespace SmartGymBooking.Controllers
 
         public async Task<IActionResult> Index()
         {
+            await _expiration.CompleteExpiredCheckInsAsync(HttpContext.RequestAborted);
             var checkIns = await _context.CheckIns
                 .Include(c => c.Customer)
                 .Include(c => c.Booking)
                     .ThenInclude(b => b!.Service)
-                .OrderByDescending(c => c.CheckInTime)
-                .ToListAsync();
+                .OrderBy(c => c.CheckOutTime != null)
+                .ThenByDescending(c => c.CheckInTime)
+                .ToListAsync(HttpContext.RequestAborted);
 
             return View(checkIns);
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CheckOut(long checkInId)
+        {
+            var error = await _expiration.CheckOutAsync(checkInId, HttpContext.RequestAborted);
+            if (error == null)
+                TempData["SuccessMessage"] = "Đã check-out cho khách hàng.";
+            else
+                TempData["ErrorMessage"] = error;
+
+            return RedirectToAction(nameof(Index));
+        }
 
 
         [HttpPost]

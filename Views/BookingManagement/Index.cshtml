@@ -16,6 +16,7 @@
     </p>
 
     <a asp-controller="CheckInManagement" asp-action="Create" class="btn btn-outline-primary">Check-in khách hàng</a>
+    <a asp-controller="CheckInManagement" asp-action="Index" class="btn btn-outline-primary">Theo dõi check-in / check-out</a>
 </div>
 
 
@@ -179,7 +180,7 @@
                                 }
 
 
-                                @if (booking.Status == "CONFIRMED" && booking.CheckIn != null && booking.EndTime <= SmartGymBooking.Services.GymTime.Now)
+                                @if (booking.Status == "CONFIRMED" && booking.CheckIn is { CheckOutTime: null })
                                 {
                                     <form asp-action="Complete"
                                           asp-route-id="@booking.BookingId"
@@ -188,7 +189,7 @@
                                         @Html.AntiForgeryToken()
 
                                         <button class="btn btn-sm btn-primary">
-                                            Hoàn thành
+                                            Check-out
                                         </button>
 
                                     </form>

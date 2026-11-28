@@ -148,7 +148,8 @@ internal sealed partial class SampleDataSeeder
             bookings.Add(booking);
             db.CheckIns.Add(new CheckIn
             {
-                CustomerId = customerId, Booking = booking, CheckInTime = start.AddMinutes(5), CreatedAt = start.AddMinutes(5)
+                CustomerId = customerId, Booking = booking, CheckInTime = start.AddMinutes(5),
+                CheckOutTime = booking.UpdatedAt, CreatedAt = start.AddMinutes(5)
             });
 
             if (membership.Package.IncludesPt)

@@ -117,48 +117,19 @@ namespace SmartGymBooking.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Complete(long id)
         {
-            if (await _expiration.CancelExpiredAsync(id, HttpContext.RequestAborted) > 0)
-            {
-                TempData["ErrorMessage"] = "Đã hủy check-in vì lịch đã quá giờ kết thúc mà khách chưa check-in.";
-                return RedirectToAction(nameof(Index));
-            }
-
-            var booking = await _context.Bookings
-                .FirstOrDefaultAsync(
-                    b => b.BookingId == id
-                );
-
-
-            if (booking == null)
-            {
+            var booking = await _context.Bookings.Where(b => b.BookingId == id)
+                .Select(b => new { CheckInId = b.CheckIn == null ? (long?)null : b.CheckIn.CheckInId })
+                .SingleOrDefaultAsync(HttpContext.RequestAborted);
+            if (booking is null)
                 return NotFound();
-            }
 
-
-            if (booking.Status != "CONFIRMED")
-            {
-                TempData["ErrorMessage"] =
-                    "Booking chưa được xác nhận.";
-
-                return RedirectToAction(nameof(Index));
-            }
-
-
-            var now = GymTime.Now;
-            var changed = await _context.Bookings.Where(b => b.BookingId == id &&
-                b.Status == "CONFIRMED" && b.EndTime <= now &&
-                _context.CheckIns.Any(c => c.BookingId == b.BookingId))
-                .ExecuteUpdateAsync(s => s.SetProperty(b => b.Status, "COMPLETED").SetProperty(b => b.UpdatedAt, now));
-            if (changed == 0)
-            {
-                TempData["ErrorMessage"] = "Booking đã thay đổi trạng thái hoặc chưa đủ điều kiện thực hiện.";
-                return RedirectToAction(nameof(Index));
-            }
-
-
-            TempData["SuccessMessage"] =
-                "Đã hoàn thành Booking.";
-
+            var error = booking.CheckInId is long checkInId
+                ? await _expiration.CheckOutAsync(checkInId, HttpContext.RequestAborted)
+                : "Khách chưa check-in cho lịch này.";
+            if (error == null)
+                TempData["SuccessMessage"] = "Đã check-out và hoàn thành lịch tập.";
+            else
+                TempData["ErrorMessage"] = error;
             return RedirectToAction(nameof(Index));
         }
 
@@ -199,7 +170,7 @@ namespace SmartGymBooking.Controllers
             if (changed == 0)
             {
                 TempData["ErrorMessage"] = await _context.CheckIns.AnyAsync(c => c.BookingId == id)
-                    ? "Không thể hủy lịch đã check-in. Hãy hoàn thành lịch sau khi buổi tập kết thúc."
+                    ? "Không thể hủy lịch đã check-in. Hãy check-out khi khách kết thúc buổi tập."
                     : "Lịch tập đã thay đổi trạng thái hoặc không thể hủy.";
                 return RedirectToAction(nameof(Index));
             }

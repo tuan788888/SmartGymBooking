@@ -79,6 +79,51 @@ public sealed class BookingExpirationService(ApplicationDbContext context, TimeP
             .SetProperty(b => b.Status, "CANCELLED")
             .SetProperty(b => b.UpdatedAt, now), cancellationToken);
     }
+
+    public async Task<string?> CheckOutAsync(long checkInId, CancellationToken cancellationToken = default)
+    {
+        var changed = await CheckOutVisitsAsync(checkInId, cancellationToken);
+        return changed == 0 ? "Không tìm thấy lượt check-in đang mở hoặc lượt này đã hoàn thành." : null;
+    }
+
+    public Task<int> CompleteExpiredCheckInsAsync(CancellationToken cancellationToken = default) =>
+        CheckOutVisitsAsync(null, cancellationToken);
+
+    private async Task<int> CheckOutVisitsAsync(long? checkInId, CancellationToken cancellationToken)
+    {
+        var now = GymTime.FromUtc(timeProvider.GetUtcNow());
+        var closing = GymTime.ClosingTime;
+        var cutoff = now.TimeOfDay >= closing ? now.Date.AddDays(1) : now.Date;
+        var openVisits = context.CheckIns.Where(c => c.CheckOutTime == null && c.CheckInTime <= now);
+        openVisits = checkInId.HasValue
+            ? openVisits.Where(c => c.CheckInId == checkInId.Value)
+            : openVisits.Where(c => c.CheckInTime < cutoff);
+
+        var visits = openVisits.Select(c => new
+        {
+            Visit = c,
+            Closing = EF.Functions.DateTime2FromParts(c.CheckInTime.Year, c.CheckInTime.Month, c.CheckInTime.Day,
+                closing.Hours, closing.Minutes, closing.Seconds, 0, 7)
+        });
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var count = await visits.ExecuteUpdateAsync(setters => setters.SetProperty(c => c.Visit.CheckOutTime,
+            c => c.Closing > now ? now : c.Closing < c.Visit.CheckInTime ? c.Visit.CheckInTime : c.Closing), cancellationToken);
+        if (count > 0)
+            await CompleteCheckedOutBookingsAsync(checkInId, cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+        return count;
+    }
+
+    private Task<int> CompleteCheckedOutBookingsAsync(long? checkInId, CancellationToken cancellationToken) =>
+        context.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE b
+            SET Status = N'COMPLETED', UpdatedAt = c.CheckOutTime
+            FROM dbo.Bookings AS b
+            INNER JOIN dbo.CheckIns AS c ON c.BookingId = b.BookingId
+            WHERE b.Status = N'CONFIRMED' AND c.CheckOutTime IS NOT NULL
+              AND ({checkInId} IS NULL OR c.CheckInId = {checkInId})
+            """, cancellationToken);
 }
 
 public sealed class BookingExpirationWorker(
@@ -97,6 +142,9 @@ public sealed class BookingExpirationWorker(
                 var count = await expiration.CancelExpiredAsync(cancellationToken: stoppingToken);
                 if (count > 0)
                     logger.LogInformation("Automatically cancelled {Count} expired bookings without check-in.", count);
+                var completed = await expiration.CompleteExpiredCheckInsAsync(stoppingToken);
+                if (completed > 0)
+                    logger.LogInformation("Automatically checked out {Count} visits after closing.", completed);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
